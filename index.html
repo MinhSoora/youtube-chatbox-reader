@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Live Chatbox Fetcher</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="petals" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <main class="card">
+    <header class="header">
+      <div class="logo">🌸</div>
+      <h1>YouTube Live Chatbox Fetcher</h1>
+      <p class="subtitle">Nhập kênh YouTube để mở Live Chatbox trong cửa sổ riêng</p>
+    </header>
+
+    <form id="fetch-form" autocomplete="off">
+      <label for="username">Username hoặc Channel ID</label>
+      <input
+        id="username"
+        type="text"
+        placeholder="@MinhSoora"
+        spellcheck="false"
+        autofocus
+      />
+      <p class="hint">Có thể nhập có hoặc không có "@", hoặc dán link kênh YouTube.</p>
+
+      <details class="options" open>
+        <summary>Tùy chỉnh popup</summary>
+        <div class="options-grid">
+          <label>
+            Rộng (px)
+            <input id="width" type="number" min="240" max="3000" value="420" />
+          </label>
+          <label>
+            Cao (px)
+            <input id="height" type="number" min="160" max="3000" value="640" />
+          </label>
+        </div>
+        <label class="range-row" for="opacity">
+          <span>Độ đậm nền đen</span>
+          <span id="opacity-value">45%</span>
+        </label>
+        <input id="opacity" type="range" min="0" max="100" value="45" />
+        <p class="hint">0% = trong suốt hoàn toàn, 100% = đen đặc. Có thể chỉnh trực tiếp trên popup (rê chuột vào popup).</p>
+        <label class="check">
+          <input id="always-on-top" type="checkbox" checked />
+          Luôn nổi trên cùng (Always on Top)
+        </label>
+        <label class="check low-mem">
+          <input id="low-memory" type="checkbox" />
+          Tiết kiệm RAM (tắt tăng tốc GPU, cần mở lại app)
+        </label>
+        <button id="edit-css" type="button" class="link-btn css-link">Chỉnh sửa Custom CSS</button>
+      </details>
+
+      <button id="fetch-btn" type="submit">Fetch Chatbox</button>
+    </form>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section class="footer-row">
+      <span id="popup-count" class="badge">0 popup đang mở</span>
+      <button id="close-all" type="button" class="link-btn">Đóng tất cả</button>
+    </section>
+  </main>
+
+  <footer class="brand">
+    <span>App by Claude &amp; MinhSoora</span>
+    <button id="about-btn" type="button" class="link-btn">About</button>
+  </footer>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

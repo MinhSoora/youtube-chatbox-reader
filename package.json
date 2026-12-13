@@ -1,0 +1,64 @@
+{
+  "name": "youtube-live-chatbox-fetcher",
+  "version": "1.0.1",
+  "description": "YouTube Live Chatbox Fetcher - App by Claude & MinhSoora",
+  "main": "main.js",
+  "author": "Claude & MinhSoora",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build": "electron-builder --win nsis --x64",
+    "build:dir": "electron-builder --win --x64 --dir",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.minhsoora.youtubelivechatboxfetcher",
+    "productName": "YouTube Live Chatbox Fetcher",
+    "copyright": "App by Claude & MinhSoora",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "popup-preload.js",
+      "index.html",
+      "style.css",
+      "renderer.js",
+      "chat.css",
+      "package.json",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "YouTube Live Chatbox Fetcher",
+      "runAfterFinish": true
+    },
+    "compression": "maximum",
+    "electronLanguages": [
+      "en-US",
+      "vi"
+    ]
+  }
+}
