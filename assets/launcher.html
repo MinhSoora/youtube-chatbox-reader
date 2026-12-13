@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>YouTube Live Chatbox Fetcher</title>
+<style>
+  :root {
+    --pink-50:#fff5f8; --pink-100:#ffe4ec; --pink-200:#ffc9da; --pink-400:#f78fb3;
+    --pink-500:#ec6a98; --pink-600:#d94d7f; --text:#5a2a3c; --soft:#9b6b7e;
+    --ok:#3f9a6b; --err:#d6405f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin:0; height:100%; overflow:hidden; color:var(--text);
+    font-family:"Segoe UI", system-ui, sans-serif;
+    background:linear-gradient(160deg,#fff 0%,var(--pink-50) 45%,var(--pink-100) 100%);
+    user-select:none;
+  }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px; }
+  .card { width:100%; max-width:440px; background:#fff; border:1px solid var(--pink-100); border-radius:16px;
+          padding:22px 24px 14px; box-shadow:0 10px 30px rgba(236,106,152,.15); }
+  .header { text-align:center; margin-bottom:14px; }
+  .logo { font-size:36px; line-height:1; }
+  h1 { margin:6px 0 2px; font-size:19px; color:var(--pink-600); }
+  .subtitle { margin:0; font-size:12.5px; color:var(--soft); }
+  label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  input[type=text], input[type=number] {
+    width:100%; padding:10px 13px; font-size:15px; color:var(--text); background:var(--pink-50);
+    border:1.5px solid var(--pink-200); border-radius:12px; outline:none; user-select:text;
+  }
+  input:focus { border-color:var(--pink-500); box-shadow:0 0 0 3px rgba(236,106,152,.18); }
+  .hint { margin:5px 2px 10px; font-size:11.5px; color:var(--soft); }
+  details { margin-bottom:12px; font-size:13px; }
+  summary { cursor:pointer; color:var(--pink-600); font-weight:600; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+  .grid label { font-weight:500; margin:0; }
+  .grid input { margin-top:4px; }
+  .range-row { display:flex; justify-content:space-between; font-weight:500; margin:10px 0 4px; }
+  .range-row span:last-child { color:var(--pink-600); font-weight:700; }
+  input[type=range] { width:100%; margin:0 0 4px; accent-color:var(--pink-500); }
+  .check { display:flex; align-items:center; gap:8px; font-weight:500; margin:8px 0 0; }
+  .check input { accent-color:var(--pink-500); }
+  button { font-family:inherit; cursor:pointer; }
+  #fetch-btn { width:100%; padding:12px; font-size:15px; font-weight:700; color:#fff; border:none; border-radius:12px;
+    background:linear-gradient(135deg,var(--pink-400),var(--pink-600)); box-shadow:0 6px 16px rgba(217,77,127,.3); }
+  #fetch-btn:hover { filter:brightness(1.05); }
+  .link { background:none; border:none; padding:2px 4px; font-size:12px; color:var(--pink-600); text-decoration:underline; }
+  .link:hover { color:var(--pink-500); }
+  .status { min-height:40px; margin:10px 0 2px; font-size:13px; text-align:center; display:flex; align-items:center; justify-content:center; }
+  .status.success { color:var(--ok); } .status.error { color:var(--err); }
+  .footer-row { display:flex; justify-content:space-between; align-items:center; margin-top:6px; padding-top:10px; border-top:1px dashed var(--pink-200); }
+  .badge { font-size:12px; padding:4px 10px; color:var(--pink-600); background:var(--pink-100); border-radius:999px; }
+  .brand { display:flex; gap:10px; align-items:center; font-size:12px; color:var(--soft); }
+  .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(90,42,60,.35); }
+  .modal.open { display:flex; }
+  .modal .box { background:#fff; border-radius:16px; padding:22px 28px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.2); }
+  .modal h3 { margin:6px 0; color:var(--pink-600); }
+  .modal p { margin:4px 0 14px; color:var(--soft); font-size:13px; }
+  .modal button { padding:8px 22px; border:none; border-radius:10px; color:#fff; background:var(--pink-500); font-weight:600; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <div class="logo">🌸</div>
+      <h1>YouTube Live Chatbox Fetcher</h1>
+      <p class="subtitle">Nhập kênh YouTube để mở Live Chatbox trong cửa sổ riêng</p>
+    </header>
+
+    <form id="form" autocomplete="off">
+      <label for="username">Username hoặc Channel ID</label>
+      <input id="username" type="text" placeholder="@MinhSoora" spellcheck="false" autofocus />
+      <p class="hint">Có thể nhập có hoặc không có "@", hoặc dán link kênh YouTube.</p>
+
+      <details open>
+        <summary>Tùy chỉnh popup</summary>
+        <div class="grid">
+          <label>Rộng (px)<input id="width" type="number" min="240" max="3000" value="420" /></label>
+          <label>Cao (px)<input id="height" type="number" min="160" max="3000" value="640" /></label>
+        </div>
+        <label class="range-row" for="opacity"><span>Độ đậm nền đen</span><span id="opacity-value">45%</span></label>
+        <input id="opacity" type="range" min="0" max="100" value="45" />
+        <p class="hint" style="margin-bottom:6px">0% = trong suốt hoàn toàn, 100% = đen đặc. Rê chuột vào popup để chỉnh trực tiếp.</p>
+        <label class="check"><input id="top" type="checkbox" checked /> Luôn nổi trên cùng (Always on Top)</label>
+        <button id="edit-css" type="button" class="link" style="display:block;margin-top:10px;padding-left:0">Chỉnh sửa Custom CSS</button>
+      </details>
+
+      <button id="fetch-btn" type="submit">Fetch Chatbox</button>
+    </form>
+
+    <div id="status" class="status" role="status"></div>
+
+    <section class="footer-row">
+      <span id="count" class="badge">0 popup đang mở</span>
+      <button id="close-all" type="button" class="link">Đóng tất cả</button>
+    </section>
+  </main>
+
+  <footer class="brand">
+    <span>App by Claude &amp; MinhSoora</span>
+    <button id="about-btn" type="button" class="link">About</button>
+  </footer>
+
+  <div id="modal" class="modal"><div class="box">
+    <div style="font-size:34px">🌸</div>
+    <h3>YouTube Live Chatbox Fetcher</h3>
+    <p>Phiên bản 2.0.0 (Rust + WebView2)<br />App by Claude &amp; MinhSoora</p>
+    <button id="modal-ok" type="button">OK</button>
+  </div></div>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  function send(o) { window.ipc.postMessage(JSON.stringify(o)); }
+  function setStatus(type, msg) { var s = $('status'); s.className = 'status ' + (type || ''); s.textContent = msg || ''; }
+
+  // Rust gọi các hàm này
+  window.__init = function (s) { $('opacity').value = s.opacity; $('opacity-value').textContent = s.opacity + '%'; };
+  window.__status = setStatus;
+  window.__count = function (n) { $('count').textContent = n + ' popup đang mở'; };
+  window.__setOpacity = window.__init;
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var u = $('username').value.trim();
+    if (!u) { setStatus('error', 'Vui lòng nhập username hoặc Channel ID (ví dụ: @MinhSoora).'); $('username').focus(); return; }
+    send({ c: 'fetch', username: u, width: parseInt($('width').value, 10) || 420, height: parseInt($('height').value, 10) || 640,
+           top: $('top').checked, opacity: parseInt($('opacity').value, 10) });
+  });
+  $('opacity').addEventListener('input', function () { $('opacity-value').textContent = $('opacity').value + '%'; });
+  $('opacity').addEventListener('change', function () { send({ c: 'saveOpacity', v: parseInt($('opacity').value, 10) }); });
+  $('edit-css').addEventListener('click', function () { send({ c: 'editCss' }); });
+  $('close-all').addEventListener('click', function () { send({ c: 'closeAll' }); setStatus('', ''); });
+  $('about-btn').addEventListener('click', function () { $('modal').classList.add('open'); });
+  $('modal-ok').addEventListener('click', function () { $('modal').classList.remove('open'); });
+  send({ c: 'init' });
+</script>
+</body>
+</html>

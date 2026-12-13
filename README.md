@@ -1,52 +1,52 @@
-# YouTube Live Chatbox Fetcher
+# YouTube Live Chatbox Fetcher (Rust)
 
 **App by Claude & MinhSoora**
 
-Ứng dụng Windows (Electron.js): nhập username kênh YouTube để mở Live Chatbox trong cửa sổ popup không viền, nền đen mờ (giống chat overlay của TikTok Studio), luôn nổi trên cùng.
+Bản viết lại bằng Rust (tao + wry, dùng Microsoft Edge WebView2 có sẵn trong Windows).
+File chạy chỉ khoảng 0,7 MB, không cần Node.js, không kèm Chromium riêng nên nhẹ RAM hơn bản Electron.
 
-Nguồn dữ liệu: `https://youtube-live-chatbox-fetcher.vercel.app/?id=@username`
+## Chạy ứng dụng
 
-## Cấu trúc
+1. Giải nén zip ra một thư mục (**không chạy trực tiếp từ trong file zip**).
+2. Chạy `YouTube-Live-Chatbox-Fetcher.exe`. File `WebView2Loader.dll` phải nằm cùng thư mục với file `.exe`.
+3. Nhập `@MinhSoora` (có hoặc không có "@", hoặc dán link kênh, hoặc Channel ID `UC...`), bấm **Fetch Chatbox**.
 
-```
-main.js          Main process: cửa sổ, popup, IPC, chuẩn hóa username, settings
-preload.js       Cầu nối an toàn cho cửa sổ chính
-popup-preload.js Chạy trong popup: chèn CSS, nền đen mờ, thanh công cụ, đổi kích thước
-chat.css         Custom CSS mặc định cho chatbox
-index.html       Giao diện chính
-style.css        Giao diện trắng - hồng Sakura
-renderer.js      Logic giao diện chính
-build/icon.ico   Icon
-```
-
-## Chạy thử
-
-```bash
-npm install
-npm start
-```
-
-## Build .exe (Windows x64)
-
-```bash
-npm run build
-```
-
-File cài đặt NSIS nằm trong `dist/`. Người dùng cuối không cần cài Node.js.
+Yêu cầu: Windows 10/11 x64 và Microsoft Edge WebView2 Runtime (Windows 11 và Windows 10 đã cập nhật thường có sẵn).
+Nếu thiếu, ứng dụng báo lỗi kèm link tải: https://go.microsoft.com/fwlink/p/?LinkId=2124703
 
 ## Popup chatbox
 
-- Không có thanh tiêu đề Windows (- □ X). Rê chuột vào popup sẽ hiện thanh nhỏ phía trên:
-  kéo để di chuyển, thanh trượt **BG** chỉnh độ đậm nền đen (0-100%), nút **×** để đóng.
-- Kéo mép hoặc góc cửa sổ để đổi kích thước.
-- Độ đậm nền được nhớ cho lần mở sau. Cũng chỉnh được trong cửa sổ chính trước khi Fetch.
-- Mở nhiều popup cùng lúc, mỗi popup độc lập.
+- Không viền, không có thanh tiêu đề Windows, nền trong suốt với lớp đen mờ phía sau chat.
+- Rê chuột vào popup để hiện thanh nhỏ phía trên: kéo để di chuyển, thanh trượt **BG** chỉnh độ đậm nền (0-100%), nút **×** để đóng.
+- Kéo mép hoặc góc cửa sổ để đổi kích thước. Luôn nổi trên cùng (tắt được trước khi Fetch).
+- Mở được nhiều popup cùng lúc, mỗi popup độc lập. Độ đậm nền được nhớ cho lần sau.
+- Nếu không tải được (mạng lỗi, timeout), popup hiện thông báo và tự thử lại sau 3, 6, 12... tối đa 30 giây.
 
 ## Custom CSS
 
-Bấm **Chỉnh sửa Custom CSS** trong cửa sổ chính để mở file `custom.css`
-(lần đầu được sao từ `chat.css`, nằm trong `%APPDATA%\youtube-live-chatbox-fetcher\`).
-Sửa, lưu, rồi mở popup mới để áp dụng. Xóa file `custom.css` để quay về CSS mặc định.
+Bấm **Chỉnh sửa Custom CSS** để mở `custom.css` bằng Notepad
+(`%LOCALAPPDATA%\YouTubeLiveChatboxFetcher\custom.css`, lần đầu được tạo từ CSS mặc định `assets/chat.css`).
+Lưu file rồi mở popup mới để áp dụng. Xóa file này để quay về CSS mặc định.
+CSS được áp vào cả trang chính và khung chat bên trong. Dòng `@import` Google Fonts được tải riêng;
+nếu bị chặn, chữ tự dùng font dự phòng (Segoe UI / Arial).
 
-CSS được chèn vào cả trang chính và các iframe (kể cả khung chat YouTube).
-Nếu `@import` Google Fonts bị chặn, font tự chuyển sang Segoe UI / Arial.
+## Tự build trên Windows
+
+```
+rustup default stable
+cargo build --release
+```
+
+File nằm ở `target\release\youtube-live-chatbox-fetcher.exe`. Khi build bằng MSVC, WebView2 loader được nhúng sẵn,
+không cần `WebView2Loader.dll` đi kèm.
+
+## Build chéo từ Linux (cách bản này được tạo)
+
+Cần `gcc-mingw-w64-x86-64`, `binutils-mingw-w64-x86-64`, Rust có mã nguồn std của target `x86_64-pc-windows-gnu`:
+
+```
+cp cross-config.toml .cargo/config.toml
+RUSTC_BOOTSTRAP=1 cargo build --release
+```
+
+Bản build gnu cần `WebView2Loader.dll` (lấy trong `target/x86_64-pc-windows-gnu/release/build/webview2-com-sys-*/out/x64/`).
