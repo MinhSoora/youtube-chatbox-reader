@@ -209,17 +209,78 @@ extern "system" {
     fn MessageBoxW(hwnd: *mut std::ffi::c_void, text: *const u16, caption: *const u16, utype: u32) -> i32;
 }
 
-fn message_box(title: &str, text: &str) {
+/// Hộp thoại Windows. `utype`: 0x10 = lỗi, 0x40 = thông tin, +0x1 = OK/Cancel. Trả về 1 nếu bấm OK.
+fn message_box_ex(title: &str, text: &str, utype: u32) -> i32 {
     #[cfg(windows)]
     {
         let t: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
         let c: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
-        unsafe {
-            MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), 0x10);
-        }
+        unsafe { MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), utype) }
     }
     #[cfg(not(windows))]
-    eprintln!("{title}: {text}");
+    {
+        let _ = utype;
+        eprintln!("{title}: {text}");
+        1
+    }
+}
+
+fn message_box(title: &str, text: &str) {
+    message_box_ex(title, text, 0x10);
+}
+
+#[cfg(windows)]
+fn hidden(cmd: &mut Command) -> &mut Command {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+}
+#[cfg(not(windows))]
+fn hidden(cmd: &mut Command) -> &mut Command {
+    cmd
+}
+
+const WEBVIEW2_URL: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
+
+/// Tự tải bộ cài WebView2 Runtime (Evergreen bootstrapper, ~2 MB) của Microsoft rồi cài im lặng.
+fn install_webview2_runtime() -> Result<(), String> {
+    let dir = data_dir().join("setup");
+    fs::create_dir_all(&dir).map_err(|e| format!("Không tạo được thư mục tạm: {e}"))?;
+    let exe = dir.join("MicrosoftEdgeWebview2Setup.exe");
+    let _ = fs::remove_file(&exe);
+    let size_ok = |p: &PathBuf| fs::metadata(p).map(|m| m.len() > 100_000).unwrap_or(false);
+
+    // Cách 1: PowerShell (có sẵn trên mọi Windows 10/11)
+    let out = exe.display().to_string().replace('\'', "''");
+    let ps = format!(
+        "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;\
+         $ProgressPreference='SilentlyContinue';\
+         Invoke-WebRequest -UseBasicParsing -Uri '{WEBVIEW2_URL}' -OutFile '{out}'"
+    );
+    let _ = hidden(Command::new("powershell").args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &ps])).status();
+
+    // Cách 2: curl.exe (Windows 10 1803+)
+    if !size_ok(&exe) {
+        let _ = hidden(Command::new("curl.exe").args(["-L", "-s", "-o"]).arg(&exe).arg(WEBVIEW2_URL)).status();
+    }
+    if !size_ok(&exe) {
+        return Err(format!(
+            "Không tải được bộ cài WebView2. Hãy kiểm tra kết nối Internet, hoặc tự tải tại:\n{WEBVIEW2_URL}"
+        ));
+    }
+
+    let status = Command::new(&exe)
+        .args(["/silent", "/install"])
+        .status()
+        .map_err(|e| format!("Không chạy được bộ cài WebView2: {e}"))?;
+    let _ = fs::remove_file(&exe);
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "Cài WebView2 Runtime không thành công (mã {}). Hãy tự cài tại:\n{WEBVIEW2_URL}",
+            status.code().unwrap_or(-1)
+        ))
+    }
 }
 
 // ---------- Tạo cửa sổ ----------
@@ -533,14 +594,35 @@ fn main() {
     let mut ctx = WebContext::new(Some(web_dir));
     let launcher = match create_launcher(&event_loop, &mut ctx, &proxy) {
         Ok(l) => Some(l),
-        Err(e) => {
-            message_box(
-                "YouTube Live Chatbox Fetcher",
-                &format!(
-                    "Không khởi động được giao diện.\n\n{e}\n\nHãy cài Microsoft Edge WebView2 Runtime:\nhttps://go.microsoft.com/fwlink/p/?LinkId=2124703"
-                ),
+        Err(first_err) => {
+            // Thường do máy chưa có Microsoft Edge WebView2 Runtime (mã 0x80070002): tự cài rồi thử lại
+            let ask = format!(
+                "Không khởi động được giao diện:\n{first_err}\n\n\
+                 Nhiều khả năng máy chưa có Microsoft Edge WebView2 Runtime.\n\
+                 Bấm OK để ứng dụng tự tải và cài đặt (cần Internet, mất khoảng 1 phút, \
+                 có thể hiện hộp thoại xin quyền Administrator).\n\
+                 Bấm Cancel để thoát."
             );
-            return;
+            if message_box_ex("YouTube Live Chatbox Fetcher", &ask, 0x41) != 1 {
+                return;
+            }
+            if let Err(msg) = install_webview2_runtime() {
+                message_box("YouTube Live Chatbox Fetcher", &msg);
+                return;
+            }
+            match create_launcher(&event_loop, &mut ctx, &proxy) {
+                Ok(l) => Some(l),
+                Err(e) => {
+                    message_box(
+                        "YouTube Live Chatbox Fetcher",
+                        &format!(
+                            "Đã cài WebView2 nhưng vẫn không khởi động được:\n{e}\n\n\
+                             Hãy khởi động lại máy rồi mở lại ứng dụng."
+                        ),
+                    );
+                    return;
+                }
+            }
         }
     };
 

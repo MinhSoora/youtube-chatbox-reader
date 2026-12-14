@@ -13,7 +13,9 @@ File chạy chỉ khoảng 0,7 MB, không cần Node.js, không kèm Chromium ri
 3. Nhập `@MinhSoora` (có hoặc không có "@", hoặc dán link kênh, hoặc Channel ID `UC...`), bấm **Fetch Chatbox**.
 
 Yêu cầu: Windows 10/11 x64 và Microsoft Edge WebView2 Runtime (Windows 11 và Windows 10 đã cập nhật thường có sẵn).
-Nếu thiếu, ứng dụng báo lỗi kèm link tải: https://go.microsoft.com/fwlink/p/?LinkId=2124703
+Nếu máy chưa có, lần chạy đầu ứng dụng hỏi rồi **tự tải và cài** bộ cài chính thức của Microsoft
+(khoảng 2 MB, cần Internet, có thể hiện hộp thoại xin quyền Administrator), sau đó mở lại giao diện.
+Link tải thủ công: https://go.microsoft.com/fwlink/p/?LinkId=2124703
 
 ## Popup chatbox
 

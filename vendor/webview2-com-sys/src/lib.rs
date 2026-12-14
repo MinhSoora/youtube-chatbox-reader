@@ -118,3 +118,33 @@ pub mod loader {
                 }
             }
         }
+        Some(target)
+    }
+
+    fn module() -> usize {
+        *HANDLE.get_or_init(|| unsafe {
+            let mut h = std::ptr::null_mut();
+            if let Some(p) = extract() {
+                h = LoadLibraryW(wide(p.as_os_str()).as_ptr());
+            }
+            if h.is_null() {
+                // Dự phòng: DLL nằm cạnh file .exe hoặc trong PATH
+                h = LoadLibraryW(wide(std::ffi::OsStr::new("WebView2Loader.dll")).as_ptr());
+            }
+            h as usize
+        })
+    }
+
+    /// `name` phải kết thúc bằng '\0'.
+    pub fn resolve(name: &str) -> usize {
+        let m = module();
+        if m == 0 {
+            panic!("Khong nap duoc WebView2Loader.dll");
+        }
+        let p = unsafe { GetProcAddress(m as *mut c_void, name.as_ptr()) } as usize;
+        if p == 0 {
+            panic!("WebView2Loader.dll thieu ham {}", name.trim_end_matches('\0'));
+        }
+        p
+    }
+}
