@@ -19,3 +19,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[patch.crates-io]
+webview2-com-sys = { path = "vendor/webview2-com-sys" }

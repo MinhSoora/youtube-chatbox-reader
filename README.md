@@ -7,8 +7,9 @@ File chạy chỉ khoảng 0,7 MB, không cần Node.js, không kèm Chromium ri
 
 ## Chạy ứng dụng
 
-1. Giải nén zip ra một thư mục (**không chạy trực tiếp từ trong file zip**).
-2. Chạy `YouTube-Live-Chatbox-Fetcher.exe`. File `WebView2Loader.dll` phải nằm cùng thư mục với file `.exe`.
+1. Chép `YouTube-Live-Chatbox-Fetcher.exe` ra một thư mục bất kỳ (nên giải nén ra, không chạy trực tiếp trong file zip).
+2. Chạy file `.exe`. Chỉ cần đúng một file này, WebView2Loader đã được nhúng sẵn bên trong
+   (lần chạy đầu tự giải nén vào `%LOCALAPPDATA%\YouTubeLiveChatboxFetcher\bin`).
 3. Nhập `@MinhSoora` (có hoặc không có "@", hoặc dán link kênh, hoặc Channel ID `UC...`), bấm **Fetch Chatbox**.
 
 Yêu cầu: Windows 10/11 x64 và Microsoft Edge WebView2 Runtime (Windows 11 và Windows 10 đã cập nhật thường có sẵn).
@@ -37,8 +38,7 @@ rustup default stable
 cargo build --release
 ```
 
-File nằm ở `target\release\youtube-live-chatbox-fetcher.exe`. Khi build bằng MSVC, WebView2 loader được nhúng sẵn,
-không cần `WebView2Loader.dll` đi kèm.
+File nằm ở `target\release\youtube-live-chatbox-fetcher.exe` (build MSVC liên kết tĩnh loader).
 
 ## Build chéo từ Linux (cách bản này được tạo)
 
@@ -49,4 +49,5 @@ cp cross-config.toml .cargo/config.toml
 RUSTC_BOOTSTRAP=1 cargo build --release
 ```
 
-Bản build gnu cần `WebView2Loader.dll` (lấy trong `target/x86_64-pc-windows-gnu/release/build/webview2-com-sys-*/out/x64/`).
+Thư mục `vendor/webview2-com-sys` là bản vá nhỏ của thư viện: với target GNU, `WebView2Loader.dll` được nhúng vào file `.exe`
+và nạp lúc chạy (không cần file DLL đi kèm).
